@@ -1,0 +1,10 @@
+{
+  "type": "FeatureCollection",
+  "name": "demo_shelters",
+  "crs": {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::3857"}},
+  "features": [
+    {"type":"Feature","properties":{"name":"北部社区避难场所","capacity":180},"geometry":{"type":"Point","coordinates":[200,1000]}},
+    {"type":"Feature","properties":{"name":"东部学校避难场所","capacity":150},"geometry":{"type":"Point","coordinates":[1400,1000]}},
+    {"type":"Feature","properties":{"name":"南部公园避难场所","capacity":140},"geometry":{"type":"Point","coordinates":[800,200]}}
+  ]
+}

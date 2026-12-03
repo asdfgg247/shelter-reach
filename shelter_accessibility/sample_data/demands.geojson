@@ -1,0 +1,21 @@
+{
+  "type": "FeatureCollection",
+  "name": "demo_demands",
+  "crs": {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::3857"}},
+  "features": [
+    {"type":"Feature","properties":{"name":"需求点_001","population":35},"geometry":{"type":"Point","coordinates":[190,1010]}},
+    {"type":"Feature","properties":{"name":"需求点_002","population":50},"geometry":{"type":"Point","coordinates":[610,990]}},
+    {"type":"Feature","properties":{"name":"需求点_003","population":40},"geometry":{"type":"Point","coordinates":[1000,810]}},
+    {"type":"Feature","properties":{"name":"需求点_004","population":45},"geometry":{"type":"Point","coordinates":[1410,1010]}},
+    {"type":"Feature","properties":{"name":"需求点_005","population":60},"geometry":{"type":"Point","coordinates":[790,210]}},
+    {"type":"Feature","properties":{"name":"需求点_006","population":30},"geometry":{"type":"Point","coordinates":[820,590]}},
+    {"type":"Feature","properties":{"name":"需求点_007","population":55},"geometry":{"type":"Point","coordinates":[1200,400]}},
+    {"type":"Feature","properties":{"name":"需求点_008","population":25},"geometry":{"type":"Point","coordinates":[400,400]}},
+    {"type":"Feature","properties":{"name":"需求点_009","population":70},"geometry":{"type":"Point","coordinates":[1600,0]}},
+    {"type":"Feature","properties":{"name":"需求点_010","population":20},"geometry":{"type":"Point","coordinates":[0,1200]}},
+    {"type":"Feature","properties":{"name":"需求点_011_超出时限","population":80},"geometry":{"type":"Point","coordinates":[2800,1200]}},
+    {"type":"Feature","properties":{"name":"需求点_012_无路径","population":30},"geometry":{"type":"Point","coordinates":[2400,300]}},
+    {"type":"Feature","properties":{"name":"需求点_013_未接入路网","population":20},"geometry":{"type":"Point","coordinates":[1000,1450]}},
+    {"type":"Feature","properties":{"name":"需求点_014","population":45},"geometry":{"type":"Point","coordinates":[200,0]}}
+  ]
+}
