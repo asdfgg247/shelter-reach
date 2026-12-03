@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShelterReach 使用说明书</title>
+<style>
+:root{--ink:#17324a;--muted:#5b6b78;--green:#176b3a;--pale:#eef7f1;--line:#d8e3dc;--warn:#8a4b08;--paper:#fff;--bg:#f4f7f5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Microsoft YaHei","Noto Sans CJK SC",sans-serif}main{max-width:1080px;margin:32px auto;padding:0 28px 48px;background:var(--paper);box-shadow:0 8px 30px #17324a12}header{margin:0 -28px 30px;padding:38px 42px;background:linear-gradient(125deg,#145c34,#238b45);color:#fff}h1{margin:0 0 8px;font-size:32px;line-height:1.3}header p{margin:5px 0;opacity:.94}h2{margin:38px 0 14px;padding-bottom:8px;border-bottom:2px solid var(--green);font-size:24px}h3{margin:26px 0 8px;font-size:19px;color:var(--green)}p{margin:9px 0}li{margin:5px 0}a{color:#176b3a;word-break:break-all}code{padding:2px 5px;border-radius:4px;background:#edf1ef;font-family:Consolas,monospace;font-size:.92em}pre{overflow:auto;padding:16px 18px;border-radius:8px;background:#132b3a;color:#eff8f2;font:13px/1.55 Consolas,monospace;white-space:pre-wrap}table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}th,td{padding:10px 12px;border:1px solid var(--line);text-align:left;vertical-align:top}th{background:var(--pale)}.note,.warning,.success{padding:13px 17px;margin:14px 0;border-left:4px solid var(--green);background:var(--pale)}.warning{border-color:#d58524;background:#fff7e9}.success{border-color:#2171b5;background:#eef5fb}.toc{columns:2;column-gap:40px;padding:16px 24px;background:var(--pale);border-radius:8px}.toc a{text-decoration:none}.badge{display:inline-block;margin:4px 8px 0 0;padding:2px 10px;border:1px solid #ffffff70;border-radius:20px;font-size:13px}.small{font-size:14px;color:var(--muted)}footer{margin-top:42px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}@media(max-width:700px){main{margin:0;padding:0 18px 32px}header{margin:0 -18px 24px;padding:28px 22px}.toc{columns:1}table{display:block;overflow-x:auto}h1{font-size:27px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>ShelterReach 使用说明书</h1>
+  <p>社区应急避难场所可达性与服务盲区分析 QGIS 插件</p>
+  <p>版本 1.0.0 · 适用 QGIS 3.22–3.x · 中文界面 · 离线示例</p>
+  <span class="badge">路网最短路径</span><span class="badge">服务盲区识别</span><span class="badge">可选容量约束</span><span class="badge">GeoPackage 导出</span>
+</header>
+
+<nav class="toc">
+  <a href="#intro">1. 插件简介</a><br>
+  <a href="#structure">2. 项目与安装包结构</a><br>
+  <a href="#install">3. 安装与启用</a><br>
+  <a href="#demo">4. 快速演示</a><br>
+  <a href="#data">5. 真实数据准备</a><br>
+  <a href="#parameters">6. 参数与操作步骤</a><br>
+  <a href="#outputs">7. 输出结果说明</a><br>
+  <a href="#algorithm">8. 计算方法与指标</a><br>
+  <a href="#faq">9. 常见问题</a><br>
+  <a href="#limits">10. 适用边界</a><br>
+  <a href="#publish">11. 上架元数据与检查</a><br>
+  <a href="#thesis">12. 毕业设计使用建议</a>
+</nav>
+
+<h2 id="intro">1. 插件简介</h2>
+<p>ShelterReach 用于评估居民需求点沿道路网步行到达应急避难场所的便利程度。它不只计算直线距离，而是在道路拓扑上运行 Dijkstra 最短路径算法，再依据步行速度、时间阈值和可选设施容量判断服务状态。</p>
+<p>插件自动生成可达路段、需求点可达性、服务盲区和避难场所统计图层，适用于城市防灾、社区规划、公共设施研究和 GIS 课程实验。所有计算均在本机完成，不调用在线地图、外部服务或密钥。</p>
+<div class="note"><strong>研究用途：</strong>结果适合规划筛查和教学，不应作为实时导航或应急指挥的唯一依据。</div>
+
+<h2 id="structure">2. 项目与安装包结构</h2>
+<p>交付项目包含插件源码、测试、选题说明和 <code>dist</code> 中的 ZIP 安装包。ZIP 内部只有一个 ASCII 顶层目录 <code>shelter_accessibility</code>，可直接从 QGIS 安装。</p>
+<pre>ShelterReach_QGIS_Plugin/
+├─ 选题与成果说明.md
+├─ shelter_accessibility/
+│  ├─ __init__.py              # QGIS classFactory 入口
+│  ├─ metadata.txt             # 插件管理与上架元数据
+│  ├─ plugin.py                # 菜单、工具栏和生命周期
+│  ├─ plugin_dialog.py         # 参数界面、演示、进度与异常提示
+│  ├─ icon.png / icon.svg      # 上架图标与矢量源图
+│  ├─ LICENSE                  # GPL v2 or later
+│  ├─ core/
+│  │  ├─ graph.py              # 路网邻接表与 Dijkstra
+│  │  ├─ allocation.py         # 需求分配与容量规则
+│  │  ├─ models.py             # 配置和结果数据模型
+│  │  ├─ network.py            # QGIS 道路几何转路网
+│  │  ├─ analysis.py           # 坐标、捕捉、分析与统计
+│  │  ├─ results.py            # 内存图层、符号化和图层组
+│  │  └─ exporter.py           # GPKG、CSV、JSON 输出
+│  ├─ sample_data/             # 虚构道路、设施、需求点及说明
+│  └─ help/index.html          # 本说明书
+├─ tests/                      # 核心算法与数据基准测试
+└─ dist/shelter_accessibility_v1.0.0.zip</pre>
+<p>界面采用代码构建，因此不依赖 <code>.ui</code> 或编译后的 Qt 资源文件。除 QGIS 自带的 PyQGIS、Qt 与 Python 标准库外，无额外依赖。</p>
+
+<h2 id="install">3. 安装与启用</h2>
+<h3>方法一：从 ZIP 安装（推荐）</h3>
+<ol>
+  <li>打开 QGIS 3.22 或更高版本的 QGIS 3.x。</li>
+  <li>进入“插件 → 管理并安装插件”。</li>
+  <li>选择“从 ZIP 安装”，指定 <code>shelter_accessibility_v1.0.0.zip</code>，点击“安装插件”。</li>
+  <li>回到“已安装”，勾选 <strong>ShelterReach - 避难可达性与服务盲区分析</strong>。</li>
+  <li>从“矢量 → ShelterReach → 避难可达性分析”或工具栏图标打开插件。</li>
+</ol>
+<h3>方法二：复制到用户插件目录</h3>
+<p>将 ZIP 中的整个 <code>shelter_accessibility</code> 文件夹复制到当前 QGIS 用户配置的 <code>python/plugins</code> 下。Windows 默认配置常见位置为：</p>
+<pre>%APPDATA%\QGIS\QGIS3\profiles\default\python\plugins\shelter_accessibility</pre>
+<p>自定义配置用户可在 QGIS 的“设置 → 用户配置 → 打开活动配置文件夹”中定位，再进入 <code>python/plugins</code>。重启 QGIS 后在插件管理器中启用。</p>
+<div class="warning"><strong>升级或重装：</strong>先关闭插件窗口，在插件管理器中卸载旧版本，再安装新 ZIP。不要同时保留两个同名插件目录。</div>
+
+<h2 id="demo">4. 快速演示</h2>
+<h3>4.1 默认演示：可达性与三类盲区</h3>
+<ol>
+  <li>打开插件，点击左下角“载入示例数据”。QGIS 会载入示例道路、3 个避难场所和 14 个需求点，并自动声明 EPSG:3857。</li>
+  <li>保持默认参数：步行速度 <strong>4.8 km/h</strong>、阈值 <strong>15 min</strong>、点接入最大距离 <strong>100 m</strong>、道路端点容差 <strong>0.5 m</strong>。</li>
+  <li>设施容量字段保持空白，需求人口/权重字段选择 <code>population</code>。</li>
+  <li>如需保留文件，勾选导出并指定一个新的 <code>.gpkg</code> 路径；不勾选也可直接在地图中查看内存结果。</li>
+  <li>点击“运行分析”。完成后地图出现结果图层组，文本框显示统计摘要。</li>
+</ol>
+<div class="success"><strong>默认演示核对基准：</strong>14 个需求点中 11 个已服务、3 个未服务；需求点覆盖率 78.57%；已服务人口 475、总人口 605，人口覆盖率 78.51%。超出时限、无路径、未接入路网各 1 个。路网含 73 个节点、119 条边和 2 个连通分量。</div>
+<h3>4.2 容量约束演示</h3>
+<ol>
+  <li>在“设施容量字段”选择 <code>capacity</code>，其余设置不变。</li>
+  <li>重新运行。由于时限内需求与容量分布不完全匹配，部分点会标记为“容量不足”。</li>
+  <li>在“避难场所统计”属性表比较 <code>capacity</code>、<code>served_w</code>、<code>remaining</code> 和 <code>use_pct</code>。</li>
+</ol>
+<p>容量模式按“需求—设施距离从小到大”依次分配；需求点一旦分配到某设施，即扣减相应人口/权重。它是启发式规则，不保证全局服务人口最大或总出行成本最小。</p>
+<h3>4.3 示例数据的设计意图</h3>
+<table><tr><th>示例对象</th><th>预期状态</th><th>原因</th></tr>
+<tr><td>需求点 011</td><td>超出时限</td><td>位于东侧远端道路，最近设施的最短路网距离超过 1200 m</td></tr>
+<tr><td>需求点 012</td><td>无路径</td><td>接入一条与主路网分离的孤立道路</td></tr>
+<tr><td>需求点 013</td><td>未接入路网</td><td>距最近道路节点约 250 m，超过默认 100 m 捕捉上限</td></tr></table>
+
+<h2 id="data">5. 真实数据准备</h2>
+<table><tr><th>输入</th><th>几何与坐标</th><th>必需/可选属性</th><th>质量要求</th></tr>
+<tr><td>道路图层</td><td>LineString 或 MultiLineString；以米为单位的投影 CRS</td><td>无需特定字段</td><td>道路交叉处应打断并共享节点；长度非零；无重复/悬挂错误</td></tr>
+<tr><td>避难场所</td><td>Point 或 MultiPoint；CRS 可不同于道路</td><td>名称可选；容量可选且必须 ≥ 0</td><td>位置应靠近可通行道路，空容量值会触发错误</td></tr>
+<tr><td>需求点</td><td>Point 或 MultiPoint；CRS 可不同于道路</td><td>人口/权重可选且必须 ≥ 0</td><td>每个点代表一个统计单元；权重留空字段则每点按 1 计</td></tr></table>
+<p>不同 CRS 的点图层会通过当前 QGIS 项目的坐标转换上下文转换到道路 CRS。道路若为经纬度坐标（如 EPSG:4326），应先使用 QGIS“重投影图层”转为适合当地的米制投影，不能直接将角度当米计算。</p>
+<div class="warning"><strong>拓扑最关键：</strong>两条线在视觉上交叉但没有共享节点时，算法不会自动新增交叉口。请先使用 QGIS 的“在相交处打断”“捕捉”等工具处理。端点容差只用于合并小缝隙，不能修复全部拓扑问题。</div>
+
+<h2 id="parameters">6. 参数与操作步骤</h2>
+<table><tr><th>参数</th><th>默认值</th><th>含义与建议</th></tr>
+<tr><td>步行速度</td><td>4.8 km/h</td><td>统一速度假设。可设为 3.6、5.0 等做敏感性比较</td></tr>
+<tr><td>可达时间阈值</td><td>15 min</td><td>距离上限 = 速度 × 时间；默认对应 1200 m 路网距离</td></tr>
+<tr><td>点接入路网最大距离</td><td>100 m</td><td>设施/需求点可连接到最近节点的最大平面距离；不宜盲目调大</td></tr>
+<tr><td>道路端点合并容差</td><td>0.5 m</td><td>合并距离小于容差的道路端点；数据精度差时可适当增大</td></tr>
+<tr><td>设施容量字段</td><td>空白</td><td>空白表示不考虑容量；选择后启用贪心容量分配</td></tr>
+<tr><td>需求人口/权重字段</td><td>示例为 population</td><td>用于人口覆盖率与容量扣减；空白表示每个需求点权重为 1</td></tr></table>
+<h3>完整操作流程</h3>
+<ol><li>准备并检查三类图层。</li><li>选择图层和字段，设置速度、阈值与两个距离参数。</li><li>决定是否导出；输出文件已存在时插件会要求确认覆盖。</li><li>运行并观察进度；需要停止时点击“取消”。</li><li>检查摘要、警告、结果图层和属性表。</li><li>改变参数重复运行，可比较不同情景。每次运行会新建图层组，避免直接覆盖内存成果。</li></ol>
+<p>取消或输入校验失败时不会保留本次不完整结果。未预期的程序错误会写入 QGIS“日志消息”面板的 <strong>ShelterReach</strong> 标签。</p>
+
+<h2 id="outputs">7. 输出结果说明</h2>
+<h3>7.1 QGIS 结果图层</h3>
+<table><tr><th>图层</th><th>内容</th><th>关键字段</th></tr>
+<tr><td>可达路段_Xmin</td><td>时限内可到达的道路；只有一端可达时按剩余距离截断</td><td><code>shelter</code> 最近设施；<code>near_min</code> 较优端点时间；<code>start_min/end_min</code> 两端最近时间；<code>length_m</code> 输出段长度</td></tr>
+<tr><td>需求点可达性_Xmin</td><td>全部需求点及分配状态</td><td><code>shelter</code> 分配或参考设施；<code>time_min</code> 路网步行时间；<code>distance_m</code> 路网距离；<code>weight</code> 权重；<code>status</code> 状态；<code>snap_m</code> 捕捉距离</td></tr>
+<tr><td>服务盲区_Xmin</td><td>需求点中所有非“已服务”的记录</td><td>字段与需求点相同，红色符号显示</td></tr>
+<tr><td>避难场所统计_Xmin</td><td>全部设施，包括未接入路网者</td><td><code>served_n</code> 服务点数；<code>served_w</code> 服务权重；<code>remaining</code> 剩余容量；<code>use_pct</code> 容量利用率；<code>status</code> 接入状态</td></tr></table>
+<p><strong>状态解释：</strong>“已服务”表示在阈值内且容量分配成功；“超出时限”表示有路径但最近设施超过阈值；“无路径”表示所在道路连通分量没有设施；“未接入路网”表示最近节点超过捕捉上限；“容量不足”表示时限内设施的剩余容量不足。</p>
+<p>可达路段的设施归属不考虑容量，用于表示最近设施的网络覆盖；需求点属性才反映容量分配结果。平均与最大步行时间只统计“已服务”点。</p>
+<h3>7.2 可选文件</h3>
+<table><tr><th>文件</th><th>内容</th></tr>
+<tr><td><code>输出名.gpkg</code></td><td>四个图层：<code>reachable_roads</code>、<code>demand_accessibility</code>、<code>service_gaps</code>、<code>shelter_statistics</code></td></tr>
+<tr><td><code>输出名_summary.csv</code></td><td>总体指标与各状态数量，UTF-8 BOM，便于电子表格软件打开</td></tr>
+<tr><td><code>输出名_shelters.csv</code></td><td>设施服务量、剩余容量与利用率</td></tr>
+<tr><td><code>输出名_parameters.json</code></td><td>本次参数、摘要和警告，用于复现实验</td></tr></table>
+<div class="warning">未勾选导出时，结果只存在于 QGIS 内存图层。关闭项目前必须使用导出功能或“另存为”持久化。覆盖已有 GeoPackage 会替换其中同名结果表，请先备份重要成果。</div>
+
+<h2 id="algorithm">8. 计算方法与指标</h2>
+<h3>8.1 路网与时间</h3>
+<p>道路折线被拆成相邻节点之间的无向边，边权为投影平面长度 <code>d</code>。每个有效避难场所分别执行 Dijkstra 算法，得到它到所有连通节点的最短距离。需求点选择距离最近的设施，容量模式下则执行距离优先分配。</p>
+<pre>步行时间 t（min） = 最短路网距离 d（m） ÷ [速度 v（km/h） ÷ 3.6] ÷ 60
+可达距离上限 D（m） = 阈值 T（min） × 60 × v ÷ 3.6</pre>
+<p>目前步行时间从需求点的捕捉节点开始计算，不额外计入需求点到节点的直线接驳时间；<code>snap_m</code> 单独保留，便于评估误差。</p>
+<h3>8.2 覆盖率</h3>
+<pre>需求点覆盖率 = 已服务需求点数 ÷ 全部需求点数 × 100%
+人口/权重覆盖率 = 已服务点权重之和 ÷ 全部点权重之和 × 100%</pre>
+<p>若总权重为 0，人口/权重覆盖率显示 0。容量利用率 = 已服务权重 ÷ 原始容量 × 100%。</p>
+<h3>8.3 复杂度</h3>
+<p>设路网有 <code>n</code> 个节点、<code>m</code> 条边，参与分析的设施数为 <code>s</code>。每个设施运行一次堆优化 Dijkstra，主要计算复杂度约为 <code>O(s × (m + n) log n)</code>。当前最近节点查询采用线性搜索，更适合中小规模案例。</p>
+
+<h2 id="faq">9. 常见问题</h2>
+<h3>Q1：提示“道路图层必须使用以米为单位的投影坐标系”？</h3>
+<p>将道路重投影到当地适用的米制 CRS，再重新选择重投影后的图层。不要仅通过“设置图层 CRS”把经纬度强行声明为投影坐标。</p>
+<h3>Q2：所有需求点都显示“无路径”？</h3>
+<p>优先检查道路交叉处是否真正共享节点，以及设施是否接入正确道路分量。适当检查端点容差，但不要用过大的容差掩盖拓扑错误。</p>
+<h3>Q3：结果出现很多“未接入路网”？</h3>
+<p>检查坐标系、点的位置和最大捕捉距离。若点距路网确实很远，可将其作为真实服务缺口保留；若只是数据偏移，应先修正数据。</p>
+<h3>Q4：为什么直线很近却“超出时限”？</h3>
+<p>插件使用沿道路的最短路径，不使用直线距离。河流、封闭街区或缺失连接都可能导致绕行。</p>
+<h3>Q5：容量字段为什么不能留空值？</h3>
+<p>启用容量后，空值或非数值会使分配结果不可解释，因此插件停止并指出要素 ID。可补全数据，或将容量字段设回空白。</p>
+<h3>Q6：可达路段与设施容量统计不一致？</h3>
+<p>可达路段表达最近设施的网络覆盖，容量只作用于需求分配。这是有意区分“物理可达”与“可接纳服务”。</p>
+<h3>Q7：服务盲区图层为空？</h3>
+<p>说明所有需求点均已服务，不是运行失败。可缩短阈值、降低速度或启用容量做情景对比。</p>
+<h3>Q8：插件运行后找不到成果文件？</h3>
+<p>不勾选导出时只生成内存图层。重新运行并勾选导出，指定可写目录和 <code>.gpkg</code> 文件名。</p>
+<h3>Q9：大数据运行缓慢或界面暂时无响应？</h3>
+<p>当前版本在主线程同步分析。可先裁剪研究区、简化路网和减少设施数量；扩展版本可改为 QgsTask、空间索引和分块处理。</p>
+<h3>Q10：如何查看详细错误？</h3>
+<p>打开“视图 → 面板 → 日志消息”，选择 ShelterReach。向开发者反馈时附 QGIS 版本、操作步骤、参数、错误文本和可脱敏的最小数据。</p>
+
+<h2 id="limits">10. 适用边界与合理假设</h2>
+<ul>
+<li>路网默认无向、同速，不包含单行道、转向惩罚、实时拥堵、坡度、红绿灯、楼梯或天气影响。</li>
+<li>长度基于道路图层投影坐标计算；Web Mercator 仅用于虚构演示，真实研究应选用适当的本地投影。</li>
+<li>不自动在任意几何交点建节点，也不替代完整的路网拓扑检查。</li>
+<li>容量分配不是最小费用流或全局优化；用于展示“物理可达但容量不足”的分析思路。</li>
+<li>MultiPoint 只取第一个点参与分析；曲线道路请先转换为折线。</li>
+<li>同步计算适合中小规模数据，取消操作会在进度回调时生效。</li>
+<li>示例完全虚构；真实需求点应进行人口聚合和隐私保护，不应发布个人轨迹或敏感位置。</li>
+</ul>
+
+<h2 id="publish">11. 上架所需元数据与检查</h2>
+<p>插件根目录的 <code>metadata.txt</code> 已包含 QGIS 识别的主要字段。正式提交前，应将示例作者、邮箱和 <code>example.com</code> 地址替换为本人真实可维护的信息。</p>
+<table><tr><th>字段</th><th>当前内容/要求</th><th>上架前操作</th></tr>
+<tr><td><code>name</code></td><td>ShelterReach - 避难可达性与服务盲区分析</td><td>检查与现有插件不重名或过度相似</td></tr>
+<tr><td><code>version</code></td><td>1.0.0</td><td>每次上传使用未发布过的唯一版本号</td></tr>
+<tr><td><code>qgisMinimumVersion</code></td><td>3.22</td><td>在干净配置中实测最低版本</td></tr>
+<tr><td><code>description / about</code></td><td>单行简述与详细说明</td><td>保持无 HTML，补充与相似插件的差异</td></tr>
+<tr><td><code>author / email</code></td><td>毕业设计项目组 / 示例邮箱</td><td><strong>必须替换</strong>为作者和可联系邮箱</td></tr>
+<tr><td><code>repository</code></td><td>示例 URL；官方元数据要求必填</td><td><strong>必须替换</strong>为可访问的源码仓库</td></tr>
+<tr><td><code>tracker / homepage</code></td><td>示例 URL</td><td>替换为问题跟踪和项目主页</td></tr>
+<tr><td><code>category</code></td><td>Vector</td><td>使用官方允许的类别</td></tr>
+<tr><td><code>tags</code></td><td>可达性、路网、避难等英文标签</td><td>优先复用仓库已有标签</td></tr>
+<tr><td><code>icon</code></td><td>icon.png，另有 SVG 源图</td><td>可替换为自行设计的网页友好图标</td></tr>
+<tr><td><code>experimental</code></td><td>False</td><td>测试阶段可改为 True</td></tr>
+<tr><td><code>changelog</code></td><td>1.0.0 初始版本说明</td><td>每次发布更新变更内容</td></tr>
+<tr><td><code>LICENSE</code></td><td>GPL v2 or later</td><td>确认第三方素材与代码许可兼容</td></tr></table>
+<h3>ZIP 与发布检查清单</h3>
+<ol>
+<li>ZIP 内只能有一个主插件目录；目录名只能使用 ASCII 字母、数字、下划线或连字符，且不能以数字开头。本项目为 <code>shelter_accessibility</code>。</li>
+<li>根目录必须含 <code>metadata.txt</code> 和带 <code>classFactory(iface)</code> 的 <code>__init__.py</code>。</li>
+<li>所有元数据使用 UTF-8；必填字段完整；版本号唯一；仓库 URL 真实有效。</li>
+<li>不包含 <code>__pycache__</code>、<code>.pyc</code>、测试临时文件、系统隐藏文件、个人路径、账号密钥或无关大文件。</li>
+<li>保留最小帮助、示例数据、图标和许可；在干净 QGIS 用户配置中安装、启用、运行、卸载各测试一次。</li>
+<li>根据 QGIS 官方发布文档，官方仓库通常需要 OSGeo ID；上传后由维护人员审核。具体界面和最新政策以提交时官网为准。</li>
+</ol>
+<p class="small">官方参考：<a href="https://docs.qgis.org/3.34/en/docs/pyqgis_developer_cookbook/plugins/plugins.html">Structuring Python Plugins</a>；<a href="https://docs.qgis.org/3.34/en/docs/pyqgis_developer_cookbook/plugins/releasing.html">Releasing your plugin</a>；<a href="https://plugins.qgis.org/">QGIS Python Plugins Repository</a>。</p>
+
+<h2 id="thesis">12. 毕业设计使用建议</h2>
+<p>答辩演示可按“问题提出 → 数据与算法 → 插件操作 → 三类盲区 → 容量对比 → 局限性”的顺序展开。建议截图保留输入参数、可达路段、红色盲区、设施统计表和 GeoPackage 输出，论文中同时给出公式、伪代码、测试表和参数敏感性分析。</p>
+<p>可对比 5/10/15/20 分钟或不同速度下的覆盖率变化；若使用真实案例，应说明数据来源、坐标系、道路拓扑修复、人口聚合方法和容量假设。不要把示例覆盖率当作真实社区结论。</p>
+
+<footer>ShelterReach 1.0.0 · 本地桌面 GIS 分析工具 · 无在线地图依赖<br>本说明书随插件位于 help/index.html，可通过插件窗口“使用帮助”按钮打开。</footer>
+</main>
+</body>
+</html>
