@@ -1,0 +1,21 @@
+[general]
+name=ShelterReach
+qgisMinimumVersion=3.22
+qgisMaximumVersion=3.99
+description=Road-network walking accessibility analysis for emergency shelters and identification of community service gaps.
+version=1.0.0
+author=ZSQ
+email=siqi8773@gmail.com
+about=ShelterReach evaluates walking accessibility to emergency shelters using road-network distances and Dijkstra shortest paths. It identifies demands beyond the time threshold, disconnected from shelters, unable to snap to the road network, or affected by insufficient shelter capacity. It includes fictional sample data, optional capacity allocation, styled result layers, and GeoPackage, CSV and JSON export. The plugin targets QGIS 3.x and uses only QGIS built-in APIs and the Python standard library; no external package, account, network service or API key is required. It is intended for teaching and planning research, not real-time navigation or emergency command.
+tracker=https://github.com/asdfgg247/shelter-reach/issues
+repository=https://github.com/asdfgg247/shelter-reach
+homepage=https://github.com/asdfgg247/shelter-reach#readme
+experimental=False
+deprecated=False
+server=False
+supportsQt6=False
+hasProcessingProvider=False
+tags=accessibility,network analysis,shelter,service area,Dijkstra,emergency planning
+category=Vector
+icon=icon.png
+changelog=1.0.0 - Initial release with network accessibility, service gap analysis, optional capacity allocation, fictional sample data, help documentation and GeoPackage, CSV and JSON export.
